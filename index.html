@@ -65,6 +65,28 @@
         .animate-fade-in {
             animation: fadeIn 0.25s ease-out forwards;
         }
+
+        #productGrid .product-card .add-btn {
+  background-color: #0d7a65;
+  color: #ffffff;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+#productGrid .product-card .add-btn:hover {
+  background-color: #095c4c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(13, 122, 101, 0.25);
+}
+
+#productGrid .product-card .add-btn.is-added {
+  background-color: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+#productGrid .product-card .add-btn.is-added:hover {
+  background-color: #d1fae5;
+}
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-900">
@@ -1374,10 +1396,32 @@
             return Array.from(document.querySelectorAll('#productGrid .product-card'));
         }
 
+        function getUniqueCardId(cardEl) {
+  if (cardEl.dataset.id && cardEl.dataset.id.trim() !== '') {
+    return cardEl.dataset.id.trim();
+  }
+  const allCards = getAllHtmlCards();
+  const idx = allCards.indexOf(cardEl);
+  const namePart = (cardEl.dataset.name || cardEl.querySelector('h2, h3, .card-title')?.textContent || 'item')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-');
+  const unitPart = (cardEl.dataset.unit || cardEl.dataset.price || '')
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-');
+
+  const generatedId = `${namePart}-${unitPart || 'u'}-${idx >= 0 ? idx : 0}`;
+  cardEl.dataset.id = generatedId;
+  return generatedId;
+}
+
+
         function getCardData(cardEl) {
             const imgEl = cardEl.querySelector('.card-img');
             return {
-                id: cardEl.dataset.id || ('prod_' + Math.random().toString(36).substring(2, 7)),
+                id: getUniqueCardId(cardEl),
                 name: cardEl.dataset.name || 'HygiClean Product',
                 category: cardEl.dataset.category || 'General',
                 unit: cardEl.dataset.unit || '1 Unit',
@@ -1510,8 +1554,8 @@
         }
 
         function syncCardButtonStates() {
-            getAllHtmlCards().forEach(card => {
-                const id = card.dataset.id;
+            getAllHtmlCards().forEach((card, idx) => {
+                const id = ensureCardId(card, idx);
                 const btn = card.querySelector('.add-btn');
                 if (!btn) return;
 
